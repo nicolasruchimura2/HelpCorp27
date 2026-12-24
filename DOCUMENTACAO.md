@@ -11,7 +11,7 @@ Os exemplos usam os dados do 2.º trimestre de 2026. Quando a página for atuali
 5. [O que os resultados dizem](#5-o-que-os-resultados-dizem)
 6. [Limites e erros de leitura](#6-limites-e-erros-de-leitura)
 7. [Os dados](#7-os-dados)
-8. [O programa de atualização](#8-o-programa-de-atualização)
+8. [Arquitetura e programa de atualização](#8-arquitetura-e-programa-de-atualização)
 9. [Publicação automática no GitHub](#9-publicação-automática-no-github)
 10. [Alterar o projeto](#10-alterar-o-projeto)
 11. [Glossário](#11-glossário)
@@ -250,38 +250,44 @@ Por isso, recalcular a folga a partir das outras colunas dá um valor próximo, 
 
 A descrição da série "Serviços exceto transportes", que a página chama "Outros serviços", diz que inclui a secção G, que é o comércio. Os dados indicam o contrário: o total das empresas só se reconstitui bem quando o comércio entra em separado. Parece um lapso na descrição, mas **falta confirmá-lo com o Banco de Portugal**.
 
-## 8. O programa de atualização
+## 8. Arquitetura e programa de atualização
 
 ### 8.1 Os ficheiros
 
-| Ficheiro | Função |
+| Ficheiro / Pasta | Função |
 |---|---|
-| `Teste de stress dos setores.html` | A página completa: aspeto, dados e contas |
-| `atualizar.py` | Vai buscar, valida e escreve os dados |
-| `dados.json` | Os dados em uso, com o identificador de cada série |
-| `test_atualizar.py` | Os testes do programa |
+| `index.html` | Estrutura HTML semântica da aplicação |
+| `src/styles/` | Folhas de estilo separadas por secção (`tokens`, `hero`, `company`, `methodology`, `main`) |
+| `src/js/` | Módulos ES da interface e do modelo (`model`, `format`, `data`, `ui`, `main`) |
+| `dados.json` | Fonte única dos dados em uso, com o identificador de cada série |
+| `atualizar.py` | Ponto de entrada CLI para atualizar e verificar `dados.json` |
+| `bpstat/` | Pacote Python modular (`config`, `client`, `validator`, `storage`) |
+| `tests/test_atualizar.py` | Testes unitários do pipeline Python (`unittest`) |
+| `tests/model.test.mjs` | Testes unitários do modelo financeiro e formatação em JS (`node --test`) |
 | `.github/workflows/atualizar.yml` | A tarefa automática no GitHub |
 | `docs/grafico.png` | A imagem usada neste documento |
 
 ### 8.2 Usar
 
-Só precisa de Python, sem instalar mais nada. Para ver a página, basta abrir o ficheiro HTML.
+Só precisa de Python (sem instalar pacotes) para atualizar dados e servir a página localmente, e de Node.js para correr os testes de JavaScript:
 
 ```
-python atualizar.py                   # atualiza a página e o dados.json
-python atualizar.py --verificar       # compara com a fonte, sem escrever
-python atualizar.py --aceitar-saltos  # aceita uma variação invulgar já confirmada
-python -m unittest                    # corre os testes, sem internet
+python -m http.server 8000                  # abre a página em http://localhost:8000
+python atualizar.py                         # atualiza o dados.json
+python atualizar.py --verificar             # compara dados.json com a fonte, sem escrever
+python atualizar.py --aceitar-saltos        # aceita uma variação invulgar já confirmada
+python -m unittest discover -s tests -v     # corre os testes Python, sem internet
+node --test tests/model.test.mjs            # corre os testes do modelo JS, sem internet
 ```
 
-O programa termina com o código 0 se correu bem, 1 se `--verificar` encontrou diferenças e 2 se houve um erro.
+O programa `atualizar.py` termina com o código 0 se correu bem, 1 se `--verificar` encontrou diferenças e 2 se houve um erro.
 
 ### 8.3 O que acontece em cada atualização
 
-1. **Descarrega** os dois trimestres mais recentes da API do BPstat. Se a ligação falhar, tenta até quatro vezes.
-2. **Escolhe** uma série por setor e indicador, pelos códigos oficiais e não pelos nomes.
-3. **Valida** tudo. Se houver um problema, mostra a lista completa e não escreve nada.
-4. **Escreve** os números e as datas na página e no `dados.json`, e lista o que mudou.
+1. **Descarrega** (`bpstat/client.py`) os dois trimestres mais recentes da API do BPstat. Se a ligação falhar, tenta até quatro vezes.
+2. **Escolhe** (`bpstat/validator.py`) uma série por setor e indicador, pelos códigos oficiais e não pelos nomes.
+3. **Valida** (`bpstat/validator.py`) tudo. Se houver um problema, mostra a lista completa e não escreve nada.
+4. **Escreve** (`bpstat/storage.py`) os números e as datas em `dados.json`, e lista o que mudou. A página lê `dados.json` diretamente ao carregar.
 
 ### 8.4 As validações
 
@@ -289,7 +295,7 @@ O programa termina com o código 0 se correu bem, 1 se `--verificar` encontrou d
 |---|---|
 | Uma única série por setor e indicador, na unidade certa | Mudanças na estrutura da fonte |
 | Todos os valores existem no trimestre mais recente | Publicações incompletas |
-| O trimestre não é anterior ao que já está na página | Recuos da fonte |
+| O trimestre não é anterior ao que já está publicado | Recuos da fonte |
 | O trimestre terminou há menos de 230 dias | Fonte parada. A publicação costuma demorar cerca de 100 |
 | Valores dentro de limites plausíveis | Erros de unidade ou de vírgula |
 | Capital próprio + dívida + fornecedores + outros passivos = 100% (±0,3) | Séries trocadas ou incoerentes |
@@ -304,38 +310,29 @@ A tolerância de 15% vem do histórico: desde 2006, a maior diferença foi de 11
 |---|---|
 | "BPstat não respondeu como esperado" | Tentar mais tarde. Se for sempre o erro 403, a fonte está a recusar o pedido |
 | "passou de X para Y; confirme na fonte" | Ver a série em `https://bpstat.bportugal.pt/serie/` seguido do identificador que está no `dados.json`. Se estiver certo, usar `--aceitar-saltos` |
-| "esperava 1 série e encontrei 0" | O BPstat mudou os códigos. É preciso atualizar as listas no início do `atualizar.py` |
-| "a página devia ter uma marca" | Alguém apagou uma marca de dados do HTML. Ver a parte 10 |
+| "esperava 1 série e encontrei 0" | O BPstat mudou os códigos. É preciso atualizar as listas em `bpstat/config.py` |
 | "a fonte pode ter parado" | Verificar no BPstat se houve atraso na publicação |
 
 ## 9. Publicação automática no GitHub
 
-A tarefa está escrita, mas **ainda não foi posta a funcionar**. Quando estiver num repositório do GitHub:
+A tarefa está configurada em `.github/workflows/atualizar.yml`:
 
 - corre no dia 15 de cada mês, à mão ou quando há alterações no ramo `main`;
-- faz os testes, atualiza os dados e publica a página no GitHub Pages;
-- se uma validação falhar, para e a página publicada fica como estava.
+- corre os testes Python e JavaScript, atualiza `dados.json` e publica `index.html`, `dados.json` e `src/` no GitHub Pages;
+- se um teste ou validação falhar, para e a página publicada fica como estava.
 
 Corre todos os meses, embora os dados sejam trimestrais, para apanhar cada publicação com pouco atraso.
 
 Para a ligar:
 
-1. Criar um repositório **só com esta pasta**, com o ramo principal chamado `main`.
-2. Em Settings → Pages, escolher "GitHub Actions" como origem.
-3. Em Actions, correr "Atualizar e publicar" à mão e confirmar que o BPstat aceita pedidos vindos do GitHub. Isto ainda não foi testado.
+1. Em Settings → Pages, escolher "GitHub Actions" como origem.
+2. Em Actions, correr "Atualizar e publicar" à mão e confirmar que o BPstat aceita pedidos vindos do GitHub.
 
 ## 10. Alterar o projeto
 
-**Zonas automáticas.** O programa reescreve o que está entre estas marcas do HTML. Não as apague nem edite o que têm dentro:
+**Fonte única de dados.** A interface carrega `dados.json` dinamicamente (`src/js/data.js`) e formata datas e números em `src/js/format.js`. Já não é necessário editar marcas comentadas no HTML.
 
-| Marca | Conteúdo |
-|---|---|
-| `/*setores*/ … /*fim setores*/` | Os dados dos seis setores |
-| `<!--mes-->` | O mês no texto de abertura |
-| `<!--trimestre-->` | O trimestre no título da tabela |
-| `<!--verificado-->` | A data da última verificação |
-
-**Os nomes curtos no código**
+**Os nomes curtos nos dados (`dados.json`)**
 
 | Nome | Significado |
 |---|---|
@@ -347,11 +344,10 @@ Para a ligar:
 
 **Alterações comuns**
 
-- **Mudar um cenário:** editar a lista `P` no HTML, pela ordem nome, juros, dias, queda do EBITDA.
-- **Mudar o modelo:** editar a função `calc`. Serve os setores e a empresa. Atualizar também a parte 4 e o texto "Como se fazem as contas" da página.
-- **Mudar um setor:** editar `SETORES` no `atualizar.py`, com o código do BPstat, e correr o programa.
-
-Os testes cobrem o `atualizar.py`, mas não as contas feitas na página. Depois de mexer em `calc`, confirme o exemplo da parte 4.2.
+- **Mudar um cenário:** editar `CENARIOS` em `src/js/model.js`.
+- **Mudar o modelo:** editar `calcularChoque` em `src/js/model.js` (serve os setores e a empresa) e correr `node --test tests/model.test.mjs`. Atualizar também a parte 4 e o texto "Como se fazem as contas" em `index.html`.
+- **Mudar estilos:** editar o ficheiro temático correspondente em `src/styles/`.
+- **Mudar um setor:** editar `SETORES` em `bpstat/config.py`, com o código do BPstat, e correr `python atualizar.py`.
 
 ## 11. Glossário
 
