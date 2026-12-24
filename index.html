@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste de stress dos setores</title>
+  <meta
+    name="description"
+    content="Ferramenta interativa para testar choques em seis setores da economia portuguesa: subida de juros, clientes que pagam mais tarde e queda do EBITDA. Usa dados públicos do Banco de Portugal."
+  >
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500&family=Inter:wght@400;500&display=swap"
+  >
+  <link rel="stylesheet" href="src/styles/main.css">
+</head>
+<body>
+  <header class="top">
+    <div class="in">
+      <h1 id="tit" aria-live="polite">Que setor perde mais folga para pagar juros?</h1>
+      <p class="sub">
+        Seis setores portugueses, com dados do Banco de Portugal até
+        <span id="meta-mes">junho de 2026</span>.
+        A folga é o número de vezes que o EBITDA cobre os gastos de financiamento. Escolha o choque.
+      </p>
+
+      <div id="erro-dados" class="erro-banner" role="alert" hidden></div>
+
+      <div class="grid">
+        <div>
+          <div class="c">
+            <label for="ju">Subida dos juros <output id="oju"></output></label>
+            <input type="range" id="ju" min="0" max="4" step="0.25" value="1">
+          </div>
+          <div class="c">
+            <label for="di">Clientes pagam mais tarde <output id="odi"></output></label>
+            <input type="range" id="di" min="0" max="90" step="5" value="15">
+          </div>
+          <div class="c">
+            <label for="eb">Queda do EBITDA <output id="oeb"></output></label>
+            <input type="range" id="eb" min="0" max="50" step="5" value="10">
+          </div>
+          <div class="c">
+            <label for="va">Dívida que sente a subida <output id="ova"></output></label>
+            <input type="range" id="va" min="0" max="100" step="10" value="100">
+          </div>
+          <div class="pre" id="pre"></div>
+        </div>
+
+        <div>
+          <div class="key">
+            <span style="--k:#e6f5c8">Folga depois do choque</span>
+            <span style="--k:#3a8271">Folga atual</span>
+            <span class="um" style="--k:#ff6f59">1 vez: o EBITDA só chega para os juros</span>
+          </div>
+          <div id="rows"></div>
+        </div>
+      </div>
+
+      <div class="fig">
+        <div>
+          <div class="big" id="f1"></div>
+          <p id="t1"></p>
+        </div>
+        <div>
+          <div class="big" id="f2"></div>
+          <p id="t2"></p>
+        </div>
+        <div>
+          <div class="big" id="f3"></div>
+          <p id="t3"></p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="emp">
+      <div class="in">
+        <h2>E na sua empresa?</h2>
+        <p class="lead">
+          O choque escolhido acima aplica-se a estes valores. Começa com um exemplo inventado.
+          As contas são feitas neste browser e nada é enviado.
+        </p>
+
+        <div class="g">
+          <div>
+            <div class="f">
+              <label for="xe">EBITDA anual (€)</label>
+              <input id="xe" inputmode="decimal" value="180 000">
+            </div>
+            <div class="f">
+              <label for="xi">Gastos de financiamento anuais (€)</label>
+              <input id="xi" inputmode="decimal" value="30 000">
+            </div>
+            <div class="f">
+              <label for="xd">Dívida financeira (€)</label>
+              <input id="xd" inputmode="decimal" value="600 000">
+            </div>
+            <div class="f">
+              <label for="xc">Clientes por receber (€)</label>
+              <input id="xc" inputmode="decimal" value="400 000">
+            </div>
+            <div class="f">
+              <label for="xp">Prazo médio de recebimentos (dias)</label>
+              <input id="xp" inputmode="decimal" value="60">
+            </div>
+            <button class="act" id="usar" type="button">Usar um exemplo à medida do setor</button>
+          </div>
+
+          <div class="r" aria-live="polite">
+            <div class="big" id="xr"></div>
+            <p id="xt"></p>
+            <p id="xn"></p>
+            <p id="xs"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="met">
+      <div class="in">
+        <h2>Como se fazem as contas</h2>
+        <div class="g">
+          <div>
+            <h3>O modelo</h3>
+            <ul>
+              <li>A subida dos juros aplica-se à parte da dívida que a sente. Começa em 100%, o pior caso.</li>
+              <li>Se os clientes demoram mais dias, o saldo de clientes cresce na mesma proporção que o prazo.</li>
+              <li>Essa caixa em falta é coberta com dívida nova, ao custo atual do setor mais a subida.</li>
+              <li>Folga depois do choque = EBITDA reduzido ÷ novos gastos de financiamento anuais.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>O que não mostra</h3>
+            <ul>
+              <li>São agregados de cada setor. Escondem as empresas mais frágeis, que são as que falham primeiro.</li>
+              <li>No comércio, o prazo médio inclui vendas a pronto. Por isso, 15 dias a mais é um choque mais duro do que noutros setores.</li>
+              <li>Não considera impostos, reembolsos de capital, reservas de caixa nem mais prazo dos fornecedores.</li>
+              <li>É um exercício de cenários. Não é uma previsão nem aconselhamento financeiro.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Dados de partida, <span id="meta-trimestre">2.º trimestre de 2026</span></h3>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th class="name">Setor</th>
+                <th>EBITDA (%&nbsp;do&nbsp;ativo)</th>
+                <th>Dívida (%&nbsp;do&nbsp;ativo)</th>
+                <th>Custo da dívida</th>
+                <th>Folga (vezes)</th>
+                <th>Clientes (%&nbsp;do&nbsp;ativo)</th>
+                <th>Receber (dias)</th>
+              </tr>
+            </thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+
+        <p class="src">
+          Fonte: Banco de Portugal,
+          <a href="https://bpstat.bportugal.pt/dominios/168">BPstat, indicadores trimestrais das empresas</a>.
+          Empresas não financeiras privadas. Cálculos próprios. Dados verificados na fonte em
+          <span id="meta-verificado">24 de dezembro de 2026</span>.
+          Projeto independente, sem ligação ao Banco de Portugal.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="src/js/main.js"></script>
+</body>
+</html>
