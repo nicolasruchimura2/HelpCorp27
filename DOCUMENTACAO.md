@@ -264,6 +264,7 @@ A descrição da série "Serviços exceto transportes", que a página chama "Out
 | `bpstat/` | Pacote Python modular (`config`, `client`, `validator`, `storage`) |
 | `tests/test_atualizar.py` | Testes unitários do pipeline Python (`unittest`) |
 | `tests/model.test.mjs` | Testes unitários do modelo financeiro e formatação em JS (`node --test`) |
+| `tests/fixtures/` | Cópia fixa dos dados do 2.º trimestre de 2026, usada nos testes do modelo. Não se atualiza com o `dados.json` |
 | `.github/workflows/atualizar.yml` | A tarefa automática no GitHub |
 | `docs/grafico.png` | A imagem usada neste documento |
 
