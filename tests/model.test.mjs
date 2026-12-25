@@ -17,7 +17,12 @@ import {
   gerarExemploEmpresa,
 } from "../src/js/model.js";
 
-const dados = JSON.parse(readFileSync(new URL("../dados.json", import.meta.url), "utf8"));
+const lerJson = (caminho) => JSON.parse(readFileSync(new URL(caminho, import.meta.url), "utf8"));
+
+// Os valores esperados nestes testes são os do 2.º trimestre de 2026. Usam uma cópia fixa,
+// para que a atualização de dados.json não os faça falhar.
+const dados = lerJson("./fixtures/dados-2026-T2.json");
+const publicados = lerJson("../dados.json");
 const comercio = dados.setores[0];
 
 test("exemplo completo do comércio no choque inicial (secção 4.2 da documentação)", () => {
@@ -62,6 +67,21 @@ test("avaliarSetores deteta empate quando só o EBITDA cai e sem choque", () => 
   const semChoque = avaliarSetores(dados.setores, { ju: 0, di: 0, eb: 0, va: 1 });
   assert.equal(semChoque.empate, true);
   assert.equal(semChoque.titulo, "Que setor perde mais folga para pagar juros?");
+});
+
+test("dados.json publicado tem a estrutura que a página usa", () => {
+  assert.match(publicados.trimestre, /^\d{4}-(03-31|06-30|09-30|12-31)$/);
+  assert.match(publicados.verificado_em, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(publicados.setores.length, 6);
+
+  for (const setor of publicados.setores) {
+    for (const campo of ["n", "a"]) {
+      assert.ok(typeof setor[campo] === "string" && setor[campo], `${setor.n}, ${campo}`);
+    }
+    for (const campo of ["e", "f", "k", "c", "r", "p"]) {
+      assert.ok(Number.isFinite(setor[campo]) && setor[campo] > 0, `${setor.n}, ${campo}`);
+    }
+  }
 });
 
 test("calcularChoque lida com empresa sem juros iniciais", () => {
