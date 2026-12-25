@@ -16,7 +16,8 @@ A [documentação completa](DOCUMENTACAO.md) explica os conceitos, os gráficos,
 │   └── js/                     # Módulos ES (model, format, data, ui, main)
 ├── tests/
 │   ├── test_atualizar.py       # Testes unitários Python (unittest)
-│   └── model.test.mjs          # Testes unitários do modelo financeiro (node --test)
+│   ├── model.test.mjs          # Testes unitários do modelo financeiro (node --test)
+│   └── fixtures/               # Cópia fixa dos dados usada nos testes do modelo
 └── .github/workflows/          # Atualização mensal automática e deploy no Pages
 ```
 
