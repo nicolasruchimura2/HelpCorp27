@@ -323,10 +323,34 @@ A tarefa está configurada em `.github/workflows/atualizar.yml`:
 
 Corre todos os meses, embora os dados sejam trimestrais, para apanhar cada publicação com pouco atraso.
 
-Para a ligar:
+### 9.1 Ligar
 
-1. Em Settings → Pages, escolher "GitHub Actions" como origem.
-2. Em Actions, correr "Atualizar e publicar" à mão e confirmar que o BPstat aceita pedidos vindos do GitHub.
+1. Em Settings → Pages, escolher "GitHub Actions" como origem. Se a origem for um ramo, o GitHub publica cada alteração sem correr os testes.
+2. Correr a tarefa à mão uma vez, como se explica a seguir.
+
+### 9.2 Correr à mão
+
+É útil logo a seguir a uma publicação do Banco de Portugal, sem esperar pelo dia 15.
+
+1. Em Actions → "Atualizar e publicar", carregar em "Run workflow" e escolher o ramo `main`.
+2. No passo "Atualizar dados", confirmar a mensagem `dados.json atualizado com dados de` seguida da data do trimestre. Se algum indicador mudou, aparece por baixo o valor antigo e o novo.
+3. Na página publicada, confirmar a data em "Dados verificados na fonte em".
+
+Com valores válidos, a tarefa grava em `main` um commit "Dados verificados no BPstat", mesmo que só mude a data de verificação. Se falhar, a mensagem está no mesmo passo e a secção 8.5 diz o que fazer.
+
+### 9.3 Primeira execução confirmada
+
+A tarefa foi corrida à mão a 27 de dezembro de 2026 e terminou sem erros em 23 segundos ([registo no GitHub](https://github.com/nicolasruchimura2/HelpCorp27/actions/runs/52191375520)).
+
+| Verificação | Resultado |
+|---|---|
+| O BPstat aceita pedidos vindos do GitHub | Sim |
+| Testes Python e JavaScript | Passaram |
+| Dados recebidos | 2.º trimestre de 2026, sem alterações nos indicadores |
+| Commit automático em `main` | `f088fd8`, só com a nova data de verificação |
+| Página publicada | Mostra a data de 27 de dezembro de 2026 |
+
+Esta execução não testou a passagem para um trimestre novo, porque a fonte ainda tinha os mesmos dados.
 
 ## 10. Alterar o projeto
 

@@ -41,7 +41,7 @@ python -m unittest discover -s tests -v      # testes Python, sem rede
 node --test tests/model.test.mjs             # testes do modelo JS, sem rede
 ```
 
-No GitHub, uma tarefa corre no dia 15 de cada mês, corre os testes, atualiza `dados.json` e publica a página no GitHub Pages.
+No GitHub, uma tarefa corre no dia 15 de cada mês, corre os testes, atualiza `dados.json` e publica a página no GitHub Pages. Também se pode [correr à mão](DOCUMENTACAO.md#92-correr-à-mão).
 
 ## O que é validado
 
