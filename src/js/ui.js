@@ -188,6 +188,22 @@ function atualizarEmpresa(setorSelecionado, choque) {
   )} por ano`;
 }
 
+function escreverFolga(elemento, antes, depois) {
+  const destaque = document.createElement("b");
+  destaque.textContent = formatarNumero(depois);
+  elemento.replaceChildren(`${formatarNumero(antes)} → `, destaque);
+}
+
+/** Resumo do setor selecionado que acompanha os cursores quando o gráfico não cabe no ecrã. */
+function atualizarResumo(setor, resultado, escalaMax) {
+  const resumo = byId("resumo");
+  resumo.querySelector(".nome").textContent = setor.n;
+  escreverFolga(resumo.querySelector(".val"), setor.c, resultado.depois);
+  resumo.querySelector(".bar").style.setProperty("--um", `${100 / escalaMax}%`);
+  resumo.querySelector(".a").style.width = `${(setor.c / escalaMax) * 100}%`;
+  resumo.querySelector(".d").style.width = `${(resultado.depois / escalaMax) * 100}%`;
+}
+
 export function atualizarTela(setores, indiceSelecionado, escalaMax) {
   const choque = lerChoque();
   const { resultados, titulo } = avaliarSetores(setores, choque);
@@ -198,16 +214,14 @@ export function atualizarTela(setores, indiceSelecionado, escalaMax) {
   document.querySelectorAll(".row").forEach((botao, indice) => {
     botao.setAttribute("aria-pressed", String(indice === indiceSelecionado));
     botao.querySelector(".d").style.width = `${(resultados[indice].depois / escalaMax) * 100}%`;
-
-    const valor = botao.querySelector(".val");
-    const destaque = document.createElement("b");
-    destaque.textContent = formatarNumero(resultados[indice].depois);
-    valor.replaceChildren(`${formatarNumero(setores[indice].c)} → `, destaque);
+    escreverFolga(botao.querySelector(".val"), setores[indice].c, resultados[indice].depois);
   });
 
   const setor = setores[indiceSelecionado];
   const resultado = resultados[indiceSelecionado];
   const jurosIniciais = setor.e / setor.c;
+
+  atualizarResumo(setor, resultado, escalaMax);
 
   byId("f1").textContent = `${formatarNumero(resultado.depois)} vezes`;
   byId("t1").textContent = `${setor.n}: folga depois do choque, contra ${formatarNumero(

@@ -101,6 +101,8 @@ Todas as barras usam a mesma escala e podem ser comparadas entre si. A escala va
 
 Carregar num setor seleciona-o. A linha fica destacada e os três números por baixo passam a referir-se a ele.
 
+**No telemóvel**, o gráfico fica por baixo dos cursores. Para se ver o efeito enquanto se mexe neles, uma faixa no fundo do ecrã mostra a folga do setor selecionado, antes e depois do choque. Ao descer a página, a faixa para por cima do gráfico.
+
 ### 3.5 Os três números grandes
 
 No choque inicial, com o comércio selecionado:
